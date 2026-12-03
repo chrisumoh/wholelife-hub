@@ -74,6 +74,7 @@ const key = k => ev(`document.querySelector(".sc-handle").dispatchEvent(new Keyb
 await ev(`(async () => { const p = newProfile("Ada"); Object.assign(p, { onboarded: true, coachPrompted: true, tourSeen: "dismissed" }); S.profiles = [p]; S.activeId = p.id; saveProfile(); await flush(); return true; })()`);
 await send("Page.navigate", { url: LOCKED }); await sleep(500); ok("locked premium page loads", await waitFor(READY, 15000)); await sleep(900);
 // The real checkout links are tested in their own section below; here they are blanked so the "not live" path is exercised.
+await ev(`PAY_PROVIDER = "lemonsqueezy"; true`); // 8.7: Stripe is the default provider (stripepay.mjs); these checks cover the Lemon Squeezy path that stays until it closes
 await ev(`window.__links = { ...CHECKOUT_URLS }; CHECKOUT_URLS.monthly = ""; CHECKOUT_URLS.yearly = ""; true`);
 
 console.log("--- the slider is there and accessible");

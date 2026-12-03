@@ -2,9 +2,17 @@
 
 Whole Life Hub, newest first. Generated from the in-app change log (`WLH.changelog` in `index.html`), which stays the source of truth: add each new entry there first.
 
-**Current:** Update 8.6 (Dev Testing), build 8.6.36, 2026-11-26. Versioning rules: [docs/VERSIONING.md](docs/VERSIONING.md).
+**Current:** Update 8.7 (Dev Testing), build 8.7, 2026-12-03. Versioning rules: [docs/VERSIONING.md](docs/VERSIONING.md).
 
 Entries B3–B14 shipped on 2026-10-04 before weekly versioning and belong to Update 8.0.
+
+## 8.7 · Premium: Stripe checkout and Premium that follows your account
+
+- **Problem:** Lemon Squeezy is closing on 31 March 2027, and its Premium relied on an emailed license key that only unlocked one profile on one device. The paywall had nothing to pay with once it closes.
+- **Change:** Choosing a plan while signed in now asks a new checkout-start server function for a Stripe Managed Payments checkout and takes you to Stripe's page to pay; card details are typed there, never here. A second function, billing-webhook, checks Stripe's signature and records the subscription in the entitlements table (paid, renewed, cancelled or fully refunded). The app reads its own row, so Premium turns on for the whole account and every profile under it, on any device you sign in to, with no key. It keeps the last answer on the device for offline starts, never ends Premium because a check failed to load, and gives a late renewal two days of slack. Signed out, choosing a plan asks you to sign in first. The Settings > Premium text, the plan buttons and the billing FAQs now say Stripe. The old Lemon Squeezy checkout and key activation stay in the code, switched off by PAY_PROVIDER, until that provider closes.
+- **Where:** supabase/functions/checkout-start/ and supabase/functions/billing-webhook/ (new: index.ts, handler.ts, and logic.ts for the webhook). index.html: PAY_PROVIDER, ENT, entSet(), entRestore(), entLoad(), entAfterCheckout(), isPremium(), premiumSource(), stripeCheckout(), premiumCtaTap(), subscriptionPanel(), WLCheckout.open() status wording, the two billing FAQs, LS_USER_BASES, boot(), APP_VERSION, WLH.changelog. tests/checkout-start.test.mjs, tests/billing-webhook.test.mjs, tests/browser/stripepay.mjs (new), tests/browser/slidepay.mjs, tests/browser/run-all.mjs. docs/DATABASE.md, docs/SECURITY.md, CHANGELOG.md, README.md, docs/BUILD_PLAN.md.
+- **How to test:** Run `node --test tests/checkout-start.test.mjs tests/billing-webhook.test.mjs` and `node tests/browser/stripepay.mjs`. The functions are not deployed yet, so on the preview choosing a plan while signed in shows "Couldn't open the checkout here" and nothing is charged. After the owner sets the Stripe test secrets and says go, deploy both functions, add the billing-webhook address in Stripe, and pay with Stripe's test card 4242 4242 4242 4242: Premium turns on for the account within seconds of returning.
+- **Known limits:** Not deployed and no Stripe secret is set, so nothing here has met real Stripe yet: the API version (2026-04-22.dahlia, overridable with STRIPE_API_VERSION) and the managed_payments parameter follow Stripe's changelog as found, and need confirming in test mode. There is no cancel or change-card page yet (Settings > Premium points to an email), no household plan, and the Refunds, Terms and Privacy pages still name Lemon Squeezy and need the owner's and a lawyer's rewrite before real payments. A full refund ends Premium by matching the Stripe customer; a partial refund changes nothing.
 
 ## 8.6.36 · Phone layout: Fix the switches, the sticky Daily nutrition bar, the Date field and the FAQ rows on iPhone
 
