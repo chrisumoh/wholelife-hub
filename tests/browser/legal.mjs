@@ -151,7 +151,7 @@ await ev(`(() => { const c = document.getElementById("sb-agree"); c.checked = tr
 const su = await ev(`({ calls: window.__signUps || [], saved: localStorage.getItem("wlh.consent"), tv: TERMS_VERSION, now: Date.now() })`);
 const d0 = su.calls[0]?.options?.data;
 ok("sign-up is sent once with the terms version and the time of agreement", su.calls.length === 1 && d0?.terms_version === su.tv && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(d0?.terms_accepted_at || "") && Math.abs(Date.parse(d0.terms_accepted_at) - su.now) < 60000, JSON.stringify(su.calls));
-ok("the version is the date the legal pages were last updated", await ev(`TERMS_VERSION === "2026-11-24" && LEGAL_UPDATED === "24 November 2026"`));
+ok("the version is the date the legal pages were last updated", await ev(`TERMS_VERSION === "2026-12-07" && LEGAL_UPDATED === "7 December 2026"`));
 ok("the same version and time are saved on this device", (() => { try { const c = JSON.parse(su.saved); return c.v === su.tv && c.at === d0.terms_accepted_at; } catch { return false; } })(), su.saved);
 ok("sign-up adds a 'terms' entry to the on-device history", await ev(`historyGet().some(x => x.k === "terms")`));
 ok("the confirmation message about the email link still shows", await ev(`/Check your email/.test(document.getElementById("pop-auth")?.textContent || "")`));
@@ -198,7 +198,8 @@ const rf = await ev(`(() => { const live = document.querySelector(".legal")?.tex
 ok("refunds promises a full refund within 14 days of any charge", /14 days/.test(rf.live) && /full/i.test(rf.live) && /charge/i.test(rf.live), rf.live.slice(0, 300));
 ok("the 14 days apply to renewals too, not just the first charge", /renewal/.test(rf.all));
 ok("refunds says there is no pro-rata refund after the 14 days", /unused part|not refundable/.test(rf.all));
-ok("refunds names Lemon Squeezy and the 5 to 10 day bank window", /Lemon Squeezy/.test(rf.all) && /10 days/.test(rf.all));
+ok("refunds names Link as merchant of record, not Lemon Squeezy, and the 5 to 10 day bank window", /Link, a Stripe service, which is the merchant of record/.test(rf.all) && !/Lemon Squeezy/.test(rf.all) && /10 days/.test(rf.all));
+ok("refunds says how to cancel in the Link account and mentions Link's own 60-day refunds", /Link account/.test(rf.all) && /60 days/.test(rf.all));
 ok("cancelling is described separately from refunding", /separate/.test(rf.all));
 ok("the charges that are always refunded are listed", /duplicate|twice/.test(rf.all) && /did not authorise|without your permission/.test(rf.all));
 ok("statutory rights are preserved", /law gives you|law wins/.test(rf.all));

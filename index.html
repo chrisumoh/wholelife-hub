@@ -3884,7 +3884,7 @@ a:focus-visible,button:focus-visible,[role="button"]:focus-visible,[role="switch
 // the plain update number (8.1); every later build that same week adds a patch number in the logs
 // (8.1.1, 8.1.2 ...). The app itself always shows the update (8.1) and its channel.
 // Builds B3-B14 (all on 2026-10-04) predate this scheme and belong to Update 8.0.
-const APP_VERSION = { update: "8.7", build: "8.7", channel: "Dev Testing", date: "2026-12-03", week: "Sun 29 Nov – Sat 5 Dec 2026" };
+const APP_VERSION = { update: "8.7", build: "8.7.1", channel: "Dev Testing", date: "2026-12-07", week: "Sun 29 Nov – Sat 5 Dec 2026" };
 (function(){
   const BUILD = `${APP_VERSION.build} (${APP_VERSION.channel}) · ${APP_VERSION.date}`;
   const MAX = 400, buf = [], t0 = performance.now();
@@ -3898,6 +3898,14 @@ const APP_VERSION = { update: "8.7", build: "8.7", channel: "Dev Testing", date:
   // Every change made in this round of work, newest first. "where" names the functions /
   // selectors to open; "test" is the quickest way to confirm it; "limits" are known gaps.
   const CHANGELOG = [
+    { id:"8.7.1",
+      area:"Legal",
+      title:"Name Stripe and Link on the Privacy, Terms and Refunds pages",
+      bug:"Build 8.7 sells Premium through Stripe Managed Payments, but the Refunds, Terms and Privacy pages still named Lemon Squeezy as the seller, said to cancel in Settings > Premium (which has no cancel button for Stripe), and the Privacy Policy said whether you have Premium is never uploaded, which stops being true once a Stripe subscription is saved to the account.",
+      fix:"Refunds and Terms now say Premium is sold through Link, a Stripe service, which is the merchant of record and handles card details, sales tax or VAT, receipts and refunds; the card statement starts with LINK.COM*. The 14-day refund promise is unchanged. Refunds adds that Link support may refund within 60 days in some cases, and that counts as the one refund for that charge. Cancelling now points to the Link account at link.com or an email to us, on the Refunds page, the Terms, both Can I cancel FAQs, the Premium fine print and Settings > Premium. Receipt number replaces order number. Chargebacks say Stripe answers them. Terms say Premium belongs to the account and covers every profile under it. The Privacy Policy lists the Premium subscription row in section 4, drops Premium from the never-uploaded list, adds the wlh.ent storage key, replaces the Lemon Squeezy entry with Stripe and Link (what the checkout function sends: account email, account id, plan) and keeps a short line for old Lemon Squeezy keys until it closes, and says deleting the account does not cancel Premium. LEGAL_UPDATED and TERMS_VERSION move to 7 December 2026. Wording drafted with CJ in the Stripe legal pages doc; the draft's defaults were taken for prices including tax and for keeping the old Lemon Squeezy line.",
+      where:"index.html: REFUND_POLICY_TEXT, refundsView() (intro, sections 2, 3, 5, 6, 10), termsView() (Subscription terms), privacyPolicyView() (sections 4, 5, 6, 7), WL_FAQS (Can I cancel), premiumHub() (fine print, FAQ, CTA fine print), subscriptionPanel() (Stripe manage text), LEGAL_UPDATED, TERMS_VERSION, APP_VERSION, WLH.changelog. tests/browser/legal.mjs, tests/browser/slidepay.mjs. CHANGELOG.md, README.md, docs/BUILD_PLAN.md. No file under supabase/ changed.",
+      test:"Run node tests/check-repo.mjs, node tests/browser/legal.mjs and node tests/browser/slidepay.mjs. Open #/refunds, #/terms and #/privacy-policy: no Lemon Squeezy as seller, Link named as merchant of record, the 14 days unchanged, cancelling points to the Link account.",
+      limits:"Copy, not legal advice; a lawyer's read is still on the checklist. It assumes Stripe Managed Payments stays on: if it is turned off, Whole Life Hub becomes the seller and these pages need rewriting. Prices are assumed to include tax (set the Stripe prices as tax-inclusive, or add a tax phrase). The LINK.COM* statement wording, the 60-day Link refunds and cancelling at link.com come from Stripe's Managed Payments docs, not from a real test purchase. There is still no Manage subscription button for Stripe. TERMS_VERSION moving may ask signed-in people to accept the terms again, as earlier legal changes did. Must merge with or after build 8.7, never before." },
     { id:"8.7",
       area:"Premium",
       title:"Stripe checkout and Premium that follows your account",
@@ -5099,7 +5107,7 @@ const WL_FAQS = [
   [1,"How do I turn off AI or photo sharing?","In <a href=\"#/settings/privacy\">Settings &gt; Privacy &amp; security</a> there is a separate switch for each: Photo meal logging &amp; equipment photos, Food search, Coach chat, and Coach sees your profile and last 7 days. Turning one off stops it at once.",1],
   [1,"Is WL Coach medical advice?","<b>No.</b> WL Coach and every calorie, protein and health estimate in the app are for personal tracking only. They are not medical or nutrition advice. Talk to a doctor or dietitian about health decisions.",1],
   [2,"What happens to my logs if I cancel?","Nothing is deleted. Premium features lock; your logs, history and export stay yours.",0],
-  [2,"Can I cancel anytime?","Yes. Use Settings &gt; Premium &gt; Manage subscription. You keep Premium until the end of the period you paid for.",0],
+  [2,"Can I cancel anytime?","Yes. Cancel in your Link account at link.com, or write to us and we cancel it for you. You keep Premium until the end of the period you paid for. See the <a href=\"#/refunds\">Refunds page</a>.",0],
   [2,"How does billing work?","Plans are billed through Stripe and renew automatically until you cancel. The price on the plan you pick is the price you pay.",0],
   [2,"How do I activate Premium after paying, or on another device?","Premium belongs to your account, so there is no key to paste. Sign in to the same account on any device and Premium is on there too. If you have just paid and it is not on yet, give it a few minutes and reopen the app.",1],
   [2,"What is included in Free, and which Premium features are available now?","Your core tracker, your data, offline use, dark mode, English and Spanish, passcode lock, multiple profiles and data export stay free. See the full list on the <a href=\"#/premium\">Premium page</a> (Compare plans). Features marked <b>In Testing</b> work now; <b>In Progress</b> ones are still being built.",0],
@@ -13136,7 +13144,7 @@ function obGround(){ return `<div class="obg-bg" aria-hidden="true"><i></i><i></
 // is kept, never the birth date. Someone under 13 gets a plain "can't set up" screen, and the device refuses another try for 24 hours
 // (a flag in this browser; clearing site data removes it, so it deters a retry rather than guaranteeing one).
 const AGE_BLOCK_KEY = "wlh.ageblock", AGE_BLOCK_MS = 24 * 3600 * 1000, CONSENT_KEY = "wlh.consent";
-const TERMS_VERSION = "2026-11-24"; // bump with LEGAL_UPDATED whenever the Terms or the Privacy Policy change
+const TERMS_VERSION = "2026-12-07"; // bump with LEGAL_UPDATED whenever the Terms or the Privacy Policy change
 const ageBlocked = () => { try { return +localStorage.getItem(AGE_BLOCK_KEY) > Date.now(); } catch { return false; } };
 const blockAge = () => { try { localStorage.setItem(AGE_BLOCK_KEY, String(Date.now() + AGE_BLOCK_MS)); } catch {} };
 // Whole years old. The birth day is not asked, so a birthday this month counts as not reached yet.
@@ -19077,8 +19085,8 @@ const SITE_URL = "https://[YOUR-DOMAIN]";                    // TODO: set your d
 const CONTACT_EMAIL = "wholelifehub@hotmail.com";
 const LEGAL_BUSINESS_NAME = "Whole Life Hub";
 const MAILING_ADDRESS = "13022 Thunderhead Drive, Germantown, MD 20874";
-const REFUND_POLICY_TEXT = "Every charge has 14 days. Contact us within 14 days of any charge, the first one or a renewal, and we refund it in full, whether or not you have used Premium in that time, and you do not need a reason. After those 14 days the charge for that period is not refundable, but you can cancel at any time to stop the next one. Cancelling part way through a period leaves Premium running until the period you paid for ends, and we do not refund the unused part. Refunds go back to the card you paid with, through Lemon Squeezy, and can take up to 10 days to appear. If you were charged after cancelling, charged twice, charged the wrong amount, or charged without your permission, tell us and we refund it in full. Ending Premium never deletes anything: every meal, workout, weigh-in and photo stays exactly where it is. Nothing here reduces any right the law gives you where you live.";
-const LEGAL_UPDATED = "24 November 2026";
+const REFUND_POLICY_TEXT = "Every charge has 14 days. Contact us within 14 days of any charge, the first one or a renewal, and we refund it in full, whether or not you have used Premium in that time, and you do not need a reason. After those 14 days the charge for that period is not refundable, but you can cancel at any time to stop the next one. Cancelling part way through a period leaves Premium running until the period you paid for ends, and we do not refund the unused part. Refunds go back to the card or payment method you paid with, through Link, and can take up to 10 days to appear. If you were charged after cancelling, charged twice, charged the wrong amount, or charged without your permission, tell us and we refund it in full. Ending Premium never deletes anything: every meal, workout, weigh-in and photo stays exactly where it is. Nothing here reduces any right the law gives you where you live.";
+const LEGAL_UPDATED = "7 December 2026";
 
 function applyCanonical(){
   if (/\[YOUR-DOMAIN\]/.test(SITE_URL)) return;              // nothing to point at yet
@@ -19183,10 +19191,11 @@ function privacyPolicyView(){
       <li><b>Each profile:</b> its name and basics (age, sex, height, weight, target weight, goal), your food culture, diet and allergies, calorie and workout goals, activity level and sport, your coach choice and name, your workout and meal plans, your coach questions, answers and check-ins, awards, reminders, appearance choices (theme, accent, font and text size), the layout and sizes of your home-screen cards, units, menu choices, grocery and pantry lists, weekly reviews, experiments, recovery check-ins, body measurements, your sharing choices, and the location of your profile picture and progress photos.</li>
       <li><b>Coach chat choice,</b> if you used the coach chat switch: whether it is on, the version of these terms it was given under, whether it includes sharing your profile and logs, and when you last changed it.</li>
       <li><b>Coach chat questions and answers,</b> if you turned on coach chat: what you asked, the reply, the date and time, which model answered, and how long it took. Only you can read them from the app, and they are removed when you delete your account.</li>
+      <li><b>Premium subscription,</b> if you buy Premium: the plan, whether it is active, cancelled or refunded, when the current period ends, when it last changed, and the customer and subscription numbers Stripe uses for it (never your card). Our server writes it when Stripe reports a payment, renewal, cancellation or refund; you can read it from the app but not change it. It is removed when you delete your account.</li>
       <li><b>Photos</b> (meals, workouts, progress photos and your profile picture), unless you turn off Sync photos in Settings › Privacy &amp; security: each is stored as one file in a private area of your account, at a path made of your account id, the profile id, the kind of photo and the item id. Before it leaves your device it is re-saved as a JPEG of about 200 KB or less, which removes metadata such as where it was taken. Only your signed-in account can open it. Deleting the item (or its profile) deletes the file.</li>
     </ul>
     <p><b>Friends (optional).</b> If you turn on Friends in Settings › Household, your app name, whether people may find you by it (off until you choose), whether friends may see when you are online, the time you were last active, and your friend requests are saved in the same database. No health data is part of it. Only your app name can be searched, and only if you allow it; only accepted friends can see your online status. Leaving friends deletes the name and the requests.</p>
-    <p><b>Never uploaded:</b> form-check videos, whether you have Premium, which camera and photo-AI permissions you switched on, the list of consent choices in Privacy &amp; security, and the file you pick when you import health data. Photos are not uploaded while Sync photos is off. Everything above is removed from this device when you sign out and comes back from your account when you sign in again.</p>
+    <p><b>Never uploaded:</b> form-check videos, which camera and photo-AI permissions you switched on, the list of consent choices in Privacy &amp; security, and the file you pick when you import health data. Photos are not uploaded while Sync photos is off. Everything above is removed from this device when you sign out and comes back from your account when you sign in again.</p>
     <p><b>Which copy wins.</b> If the same item is changed on two devices, the change made last wins, judged by the time each was saved to your account. A change made while a device is offline is kept on that device and uploaded when it is back online. A deletion is recorded in your account (the record is marked deleted) so your other devices remove the item too.</p>
     <p>If you set a passcode, what this browser stores is encrypted in your browser before it is saved, using AES-256-GCM with a key derived from your passcode by PBKDF2-SHA-256 at 600,000 iterations. The passcode itself is never stored or transmitted, which also means it cannot be recovered if you forget it. A passcode locks and encrypts the copy on this device only: while the app is unlocked it keeps syncing, and the copies in our database and your private photo storage are not encrypted with your passcode. While the app is locked it sends and receives nothing.</p>
     <p>Everything you store stays until you delete it. There is no automatic expiry and no schedule that clears old logs; deleting a single entry, a whole profile, or everything on this device (section 7) takes effect immediately.</p>
@@ -19199,6 +19208,7 @@ function privacyPolicyView(){
         <tr><td><code>wlh.v62</code></td><td>Your profiles and logs in this browser. Signed in, the key ends in <code>@</code> and your account id, and it is removed when you sign out.</td></tr>
         <tr><td><code>wlh.sb.auth</code></td><td>Your sign-in session (set by the sign-in library). Anyone who can run a script on this page could read it.</td></tr>
         <tr><td><code>wlh.meals.v1</code></td><td>Signed in, no passcode only: a copy of your meals, and any meal changes not uploaded yet, so the app works offline. Removed when you sign out. (With a passcode on, meals stay in the encrypted copy instead, and this entry is not written.)</td></tr>
+        <tr><td><code>wlh.ent</code></td><td>Signed in only. The last Premium answer for your account (the plan and when the period ends), so a paying account opened offline is not shown the free app. Removed when you sign out.</td></tr>
         <tr><td><code>wlh.offlinetoast</code></td><td>A flag that the one-time "ready to work offline" note in the notification bell has been placed, so it never appears twice.</td></tr>
         <tr><td><code>wlh.mode</code></td><td>Your light, dark or OLED display choice.</td></tr>
         <tr><td><code>wl-appearance</code></td><td>A copy of your saved display, accent, text size, UI style (Rounded or Crisp) and language, so the page paints the right look before it loads.</td></tr>
@@ -19222,13 +19232,14 @@ function privacyPolicyView(){
       <li><b>Supabase</b>, our database and sign-in service. Your email, password and the items listed in section 4, photos included, go there when you create an account, sign in, or are signed in. Without an account, none of your health data is sent to it. It also stores the crash reports described in section 1: no account id, no health data.</li>
       <li><b>Claude</b>, the AI, answers coach questions, meal suggestions and the photo estimates described in section 3, but only when the app is opened inside Claude and you start the feature (for the photo ones, only after you've allowed them once). Outside Claude those features show as unavailable and nothing is sent.</li>
       <li><b>Anthropic</b>, the company that makes Claude, only if you turned on coach chat. Your typed question is sent to it through our server so it can answer, with your profile and last 7 days only if you chose to share them; see section 3.</li>
-      <li><b>Lemon Squeezy</b>, our payment provider, only if you choose a Premium plan. Its checkout page opens inside this app (or in a new tab, if you pick that) and you type your email and payment details into Lemon Squeezy's page, not ours: this app never sees them. When you paste your licence key, the key is sent through our Supabase function to Lemon Squeezy to check it, and checked again about once a day. None of your health data is sent.</li>
+      <li><b>Stripe and Link</b>, Stripe's checkout service and the merchant of record for Premium, only if you choose a Premium plan while signed in. Our Supabase function asks Stripe for a checkout page and sends it your account's email address (to fill in the checkout), your account id and the plan you picked. You type your payment details into Stripe's page, not ours: this app never sees them. After you pay, Stripe tells our server about payments, renewals, cancellations and refunds so Premium can follow your account (section 4). Link emails your receipts and keeps its own record of the purchase under its own privacy policy. None of your health data is sent.</li>
+      <li><b>Lemon Squeezy</b>, our previous payment provider, only if you activated a licence key from it: the key is still checked through our Supabase function about once a day until Lemon Squeezy closes on 31 March 2027. None of your health data is sent.</li>
       <li><b>Your own downloads</b> when you export your data, which stay on your device.</li>
     </ul>
     <p>Fonts are bundled with the app, not loaded from a font service. The app makes no other requests: no analytics, no advertising networks, no social media widgets, no ad identifiers.</p>
 
     <h3>7. Your choices</h3>
-    <p>You can export everything you have stored as a file from <a href="#/settings/about">Data &amp; about</a>, and you can delete the data this browser holds, or export it, from <a href="#/settings/privacy">Privacy &amp; security</a>. Deleting is immediate and cannot be undone. It does not delete what is stored in your account (section 4), photos included, and signing in again brings it back. To delete your account and all the data synced to it, sign in and use Delete my account in <a href="#/settings/privacy">Privacy &amp; security</a>: it removes the account, every row saved under it and your photos from our servers. If you cannot sign in, email the address in section 9 and we will delete it for you. You can also delete any single meal, workout, drink or weigh-in from the page it lives on, remove a profile photo, and turn any of the section 3 permissions back off — each stops that feature immediately.</p>
+    <p>You can export everything you have stored as a file from <a href="#/settings/about">Data &amp; about</a>, and you can delete the data this browser holds, or export it, from <a href="#/settings/privacy">Privacy &amp; security</a>. Deleting is immediate and cannot be undone. It does not delete what is stored in your account (section 4), photos included, and signing in again brings it back. To delete your account and all the data synced to it, sign in and use Delete my account in <a href="#/settings/privacy">Privacy &amp; security</a>: it removes the account, every row saved under it and your photos from our servers. Deleting your account does not cancel a Premium subscription: cancel it in your Link account first. If you cannot sign in, email the address in section 9 and we will delete it for you. You can also delete any single meal, workout, drink or weigh-in from the page it lives on, remove a profile photo, and turn any of the section 3 permissions back off — each stops that feature immediately.</p>
 
     <h3>8. Children</h3>
     <p>This app is not intended for anyone under 13, and it is not designed to be used by children. Setting up a profile starts by asking for your birth month and year. Only your age is kept, never your birth date. If the answer shows someone is under 13, no profile is created, nothing is kept, and this browser declines another attempt for 24 hours.</p>
@@ -19262,7 +19273,7 @@ function termsView(){
     <p>Coach sharing is the one feature here where another person can see something about you, once you choose what and it has somewhere to go (see the Privacy Policy, section 3, for why that link isn't live yet). When it is: no harassment, no illegal or sexually explicit content, and no giving medical advice to another person through it. We can remove content that breaks these rules and suspend a profile's access to shared features; nothing else you've logged is touched by that. Family challenges and Community recipes are not built yet, so these rules will apply to them too once they are.</p>
 
     <h3>Subscription terms</h3>
-    <p>Premium is billed on the plan and price shown on the Premium screen at the time you subscribe, renews automatically until you cancel, and can be cancelled from Settings &gt; Premium at any time — cancelling stops the next renewal but does not retroactively refund the current period except as described on the <a href="#/refunds">Refunds page</a>. Payments are taken by Lemon Squeezy, our payment provider, on its own checkout page; the app never sees your card details, and nothing is charged until you confirm there.</p>
+    <p>Premium is billed on the plan and price shown on the Premium screen at the time you subscribe, renews automatically until you cancel, and can be cancelled at any time from your Link account or by writing to us, as the <a href="#/refunds">Refunds page</a> explains. Cancelling stops the next renewal but does not refund the current period except as described on the Refunds page. Premium is sold through Link, a Stripe service, which is the merchant of record and takes the payment on Stripe's own checkout page; the app never sees your card details, and nothing is charged until you confirm there. Premium belongs to the account you were signed in to when you paid and covers every profile saved under it.</p>
 
     <h3>Your responsibilities</h3>
     <p>You are responsible for what you log, for keeping your own passcode safe, and for deciding what to do with what the app shows you. Because a passcode encrypts the copy of your data on your own device and is never stored anywhere, nobody can reset it for you. If you lose it, the copy on that device is gone. A passcode is not a backup and does not protect your account's copy: signing in on a device again brings the data back from your account.</p>
@@ -19283,29 +19294,30 @@ function refundsView(){
     <h2>Refunds &amp; cancellation</h2>
     <p class="small muted">Last updated: ${esc(LEGAL_UPDATED)}</p>
     <p>WholeLife Hub Premium is a subscription run by ${esc(LEGAL_BUSINESS_NAME)}. This page is the refund and cancellation policy for every payment for Premium: the first one and every renewal.</p>
-    <p>Payments are taken by Lemon Squeezy, our payment provider and merchant of record, on its own secure checkout page. Nothing is charged until you confirm the payment there. Lemon Squeezy handles your card details, the sales tax or VAT on the purchase, and the money going back to you; its own terms and privacy policy apply to that part of the transaction.</p>
+    <p>Premium is sold through Link, a Stripe service, which is the merchant of record and takes the payment on Stripe's own secure checkout page. Nothing is charged until you confirm the payment there. Link handles your card details, the sales tax or VAT on the purchase, your receipts and the money going back to you; Link's and Stripe's own terms and privacy policies apply to that part of the transaction. On your card statement the charge starts with LINK.COM*.</p>
 
     <h3>1. The short version</h3>
     <p>Every payment for Premium has 14 days in which you can ask for it back, in full, for any reason. After that the period you paid for is not refundable, but you can cancel at any time to stop the next payment.</p>
 
     <h3>2. What you are paying for</h3>
     <p>Premium is ${esc(planPrice("monthly") || "priced as shown on the checkout page")} or ${esc(planPrice("yearly") || "as shown there")}, and renews automatically on the same plan until you cancel. Both plans give the same features; the yearly one is cheaper over twelve months. There is no free trial, and no charge is taken until you complete the checkout yourself.</p>
-    <p>The price, the currency and the renewal date are shown on the checkout page before you pay, and again in the order email Lemon Squeezy sends you. Keep that email: it holds your order number, which makes a refund request faster.</p>
+    <p>The price, the currency and the renewal date are shown on the checkout page before you pay, and again in the receipt Link emails you. Keep that email: it holds your receipt number, which makes a refund request faster.</p>
 
     <h3>3. The 14-day refund window</h3>
     <p>${esc(REFUND_POLICY_TEXT)}</p>
     <p>The 14 days start on the date of the charge, not the date you first signed up. Every renewal is a new charge, so every renewal has its own 14 days. One refund per charge: when a charge is refunded, Premium for that period ends.</p>
+    <p>You can also ask Link support for a refund. Link may refund a payment within 60 days of the charge in some cases, and a refund from Link counts as the one refund for that charge.</p>
 
     <h3>4. After the 14 days</h3>
     <p>The charge for the current period is not refundable, including any part of it you have not used. We do not refund part way through a month or a year. You can still cancel at any time, which stops the next charge, and Premium keeps working until the period you have already paid for ends.</p>
 
     <h3>5. How to cancel</h3>
-    <p>Open <a href="#/settings/premium">Settings &gt; Premium</a> &gt; Manage subscription, which opens Lemon Squeezy's My Orders page; sign in with the email you bought with and cancel there. You can also write to <b>${esc(CONTACT_EMAIL)}</b> from the address you bought with and we will cancel it for you, but if a renewal is due in less than two business days, cancel in the portal yourself to be certain it stops.</p>
+    <p>Sign in to your Link account at link.com with the email you paid with, open the Whole Life Hub subscription and cancel it there. You can also write to <b>${esc(CONTACT_EMAIL)}</b> from the address you bought with and we will cancel it for you, but if a renewal is due in less than two business days, cancel in your Link account yourself to be certain it stops.</p>
     <p>Cancelling and refunding are separate: cancelling stops future charges and does not refund the current one. If you want both, say so and we will do both.</p>
     <p>Premium features stop at the end of the period you paid for. Everything you logged stays exactly where it is; cancelling never deletes or hides your meals, workouts, weigh-ins or history.</p>
 
     <h3>6. How to request a refund</h3>
-    <p>Write to <b>${esc(CONTACT_EMAIL)}</b> with the subject Refund request, from the email address the purchase was made under, and include your order number if you have it. There is no form and you do not need a reason. We reply within 3 business days, usually sooner, and issue an approved refund within 2 business days of your email. The money goes back to the same card or payment method in the same currency; Lemon Squeezy confirms it at once and your bank usually shows it within 5 to 10 days. See the <a href="#/contact">Contact page</a> for other ways to reach us.</p>
+    <p>Write to <b>${esc(CONTACT_EMAIL)}</b> with the subject Refund request, from the email address the purchase was made under, and include your receipt number if you have it. There is no form and you do not need a reason. We reply within 3 business days, usually sooner, and issue an approved refund within 2 business days of your email. The money goes back to the same card or payment method in the same currency; Link emails you to confirm it and your bank usually shows it within 5 to 10 days. See the <a href="#/contact">Contact page</a> for other ways to reach us.</p>
 
     <h3>7. Charges we always refund</h3>
     <p>Inside or outside the 14 days, tell us and we refund these in full: a charge taken after you cancelled, or after you asked us to cancel and we did not do it in time; a duplicate charge, or two charges for the same period; a charge for the wrong amount or the wrong plan; a charge you did not authorise, including one made with your card by someone else. Write to us as well as your bank in that last case, so we can stop the subscription. A payment retry that succeeds is an ordinary charge and follows this policy like any other.</p>
@@ -19317,7 +19329,7 @@ function refundsView(){
     <p>A price change never applies to a period you have already paid for: it applies from your next renewal, and we tell you before it takes effect so you can cancel first. If we remove a feature you specifically paid for, you can ask for a refund of the current period within 14 days of the announcement, even if that charge is older than 14 days. If we stop offering Premium altogether, we refund the unused part of any period already paid for, from the date we stop.</p>
 
     <h3>10. Chargebacks</h3>
-    <p>If something has gone wrong with a payment, write to us first: we can usually fix it faster than a bank can, and we hold the order records. If you raise a chargeback with your bank instead, the bank's process decides the outcome, and we cannot also refund the same charge directly while that is open.</p>
+    <p>If something has gone wrong with a payment, write to us first: we can usually fix it faster than a bank can, and we hold the order records. If you raise a chargeback with your bank instead, the bank's process decides the outcome, Stripe answers it as the merchant of record, and we cannot also refund the same charge directly while that is open.</p>
 
     <h3>11. Your legal rights</h3>
     <p>Nothing in this policy reduces a right the law gives you where you live, and where the law gives you a longer period or a stronger right than this page, the law wins and we honour it. That includes statutory cancellation and withdrawal rights for distance purchases. In the UK and the EU you generally have 14 days to cancel an online purchase; the 14-day refund above offers that to everyone, wherever you live.</p>
@@ -20593,7 +20605,7 @@ function premiumHub(p){
         ${on ? `<button type="button" class="btn prem-card-btn" disabled>Premium active</button>` : `<button type="button" class="btn primary prem-card-btn" data-act="prem-cta">Subscribe — ${esc(planPrice(plan) || "Price TBA")}</button>`}
       </div>
     </div>
-    <p class="tiny muted prem-fineprint">Prices in USD, billed through ${PAY_PROVIDER === "stripe" ? "Stripe" : "Lemon Squeezy"}. Plans renew automatically until you cancel; cancel any time in Settings &gt; Premium. Cancelling never deletes anything you've logged.</p>
+    <p class="tiny muted prem-fineprint">Prices in USD, billed through ${PAY_PROVIDER === "stripe" ? "Stripe" : "Lemon Squeezy"}. Plans renew automatically until you cancel; cancel any time in your Link account or by writing to us. Cancelling never deletes anything you've logged.</p>
 
     <div class="prem-feat-list">
       <div class="prem-feat-head">What's included</div>
@@ -20622,7 +20634,7 @@ function premiumHub(p){
 
     <div class="prem-faqs">
       <details class="wl-faq"><summary>What happens to my logs if I cancel?</summary><p>Nothing is deleted. Premium features lock; your logs, history and export stay yours.</p></details>
-      <details class="wl-faq"><summary>Can I cancel anytime?</summary><p>Yes — Settings &gt; Premium &gt; Manage subscription. You keep Premium until the end of the period you paid for.</p></details>
+      <details class="wl-faq"><summary>Can I cancel anytime?</summary><p>Yes. Cancel in your Link account at link.com, or write to us and we cancel it for you. You keep Premium until the end of the period you paid for.</p></details>
       <details class="wl-faq"><summary>How does billing work?</summary><p>Plans are billed through Stripe and renew automatically until you cancel. The price on the plan you pick is the price you pay.</p></details>
     </div>
 
@@ -20640,7 +20652,7 @@ function premiumHub(p){
     </div>
   </section>
   ${on ? "" : `<div class="prem-cta-bar">${slidePayHTML(plan === "yearly" ? "Annual" : "Monthly")}
-    <p class="tiny muted prem-cta-fine">${esc(planPrice(plan) || "Price to be announced,")} billed ${plan === "yearly" ? "once a year" : "every month"}, renews automatically until you cancel. Cancel any time in Settings &gt; Premium &gt; Manage subscription — see <a href="#/refunds">Refunds</a>.</p></div>`}
+    <p class="tiny muted prem-cta-fine">${esc(planPrice(plan) || "Price to be announced,")} billed ${plan === "yearly" ? "once a year" : "every month"}, renews automatically until you cancel. Cancel any time in your Link account or by writing to us — see <a href="#/refunds">Refunds</a>.</p></div>`}
   </div>
   ${subscriptionPanel(p)}`;
 }
@@ -20847,7 +20859,7 @@ function subscriptionPanel(p){
     </div>`}
 
     <div class="setgroup"><div class="setlabel">Manage subscription</div>
-      ${PAY_PROVIDER === "stripe" ? `<span class="tiny muted">To cancel, change your card or ask for a receipt, write to <b>${esc(CONTACT_EMAIL)}</b> from the email you signed up with. Cancelling stops the next renewal; Premium stays on until the period you paid for ends.</span>` : `<span class="tiny muted">To cancel, change your card or find a receipt, open My Orders at Lemon Squeezy and sign in with the email you bought with. Cancelling stops the next renewal; Premium stays on until the period you paid for ends.</span>
+      ${PAY_PROVIDER === "stripe" ? `<span class="tiny muted">To cancel, change your card or find a receipt, sign in to your Link account at link.com with the email you paid with, or write to <b>${esc(CONTACT_EMAIL)}</b> from that email. Cancelling stops the next renewal; Premium stays on until the period you paid for ends.</span>` : `<span class="tiny muted">To cancel, change your card or find a receipt, open My Orders at Lemon Squeezy and sign in with the email you bought with. Cancelling stops the next renewal; Premium stays on until the period you paid for ends.</span>
       <a class="btn sm" href="https://app.lemonsqueezy.com/my-orders" target="_blank" rel="noopener noreferrer" style="margin-top:8px">Manage subscription</a>`}
     </dl>
 

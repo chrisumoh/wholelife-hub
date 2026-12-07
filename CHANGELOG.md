@@ -2,9 +2,17 @@
 
 Whole Life Hub, newest first. Generated from the in-app change log (`WLH.changelog` in `index.html`), which stays the source of truth: add each new entry there first.
 
-**Current:** Update 8.7 (Dev Testing), build 8.7, 2026-12-03. Versioning rules: [docs/VERSIONING.md](docs/VERSIONING.md).
+**Current:** Update 8.7 (Dev Testing), build 8.7.1, 2026-12-07. Versioning rules: [docs/VERSIONING.md](docs/VERSIONING.md).
 
 Entries B3–B14 shipped on 2026-10-04 before weekly versioning and belong to Update 8.0.
+
+## 8.7.1 · Legal: Name Stripe and Link on the Privacy, Terms and Refunds pages
+
+- **Problem:** Build 8.7 sells Premium through Stripe Managed Payments, but the Refunds, Terms and Privacy pages still named Lemon Squeezy as the seller, said to cancel in Settings > Premium (which has no cancel button for Stripe), and the Privacy Policy said whether you have Premium is never uploaded, which stops being true once a Stripe subscription is saved to the account.
+- **Change:** Refunds and Terms now say Premium is sold through Link, a Stripe service, which is the merchant of record and handles card details, sales tax or VAT, receipts and refunds; the card statement starts with LINK.COM*. The 14-day refund promise is unchanged. Refunds adds that Link support may refund within 60 days in some cases, and that counts as the one refund for that charge. Cancelling now points to the Link account at link.com or an email to us, on the Refunds page, the Terms, both Can I cancel FAQs, the Premium fine print and Settings > Premium. Receipt number replaces order number. Chargebacks say Stripe answers them. Terms say Premium belongs to the account and covers every profile under it. The Privacy Policy lists the Premium subscription row in section 4, drops Premium from the never-uploaded list, adds the wlh.ent storage key, replaces the Lemon Squeezy entry with Stripe and Link (what the checkout function sends: account email, account id, plan) and keeps a short line for old Lemon Squeezy keys until it closes, and says deleting the account does not cancel Premium. LEGAL_UPDATED and TERMS_VERSION move to 7 December 2026.
+- **Where:** index.html: REFUND_POLICY_TEXT, refundsView() (intro, sections 2, 3, 5, 6, 10), termsView() (Subscription terms), privacyPolicyView() (sections 4, 5, 6, 7), WL_FAQS (Can I cancel), premiumHub() (fine print, FAQ, CTA fine print), subscriptionPanel() (Stripe manage text), LEGAL_UPDATED, TERMS_VERSION, APP_VERSION, WLH.changelog. tests/browser/legal.mjs, tests/browser/slidepay.mjs. CHANGELOG.md, README.md, docs/BUILD_PLAN.md. No file under supabase/ changed.
+- **How to test:** Run `node tests/check-repo.mjs`, `node tests/browser/legal.mjs` and `node tests/browser/slidepay.mjs`. Open #/refunds, #/terms and #/privacy-policy: no Lemon Squeezy as seller, Link named as merchant of record, the 14 days unchanged, cancelling points to the Link account.
+- **Known limits:** Copy, not legal advice; a lawyer's read is still on the checklist. It assumes Stripe Managed Payments stays on: if it is turned off, Whole Life Hub becomes the seller and these pages need rewriting. Prices are assumed to include tax (set the Stripe prices as tax-inclusive, or add a tax phrase). The LINK.COM* statement wording, the 60-day Link refunds and cancelling at link.com come from Stripe's Managed Payments docs, not from a real test purchase. There is still no Manage subscription button for Stripe. TERMS_VERSION moving may ask signed-in people to accept the terms again, as earlier legal changes did. Must merge with or after build 8.7, never before.
 
 ## 8.7 · Premium: Stripe checkout and Premium that follows your account
 
