@@ -3884,7 +3884,7 @@ a:focus-visible,button:focus-visible,[role="button"]:focus-visible,[role="switch
 // the plain update number (8.1); every later build that same week adds a patch number in the logs
 // (8.1.1, 8.1.2 ...). The app itself always shows the update (8.1) and its channel.
 // Builds B3-B14 (all on 2026-10-04) predate this scheme and belong to Update 8.0.
-const APP_VERSION = { update: "8.6", build: "8.6.36", channel: "Dev Testing", date: "2026-11-26", week: "Sun 22 Nov – Sat 28 Nov 2026" };
+const APP_VERSION = { update: "8.7", build: "8.7", channel: "Dev Testing", date: "2026-12-03", week: "Sun 29 Nov – Sat 5 Dec 2026" };
 (function(){
   const BUILD = `${APP_VERSION.build} (${APP_VERSION.channel}) · ${APP_VERSION.date}`;
   const MAX = 400, buf = [], t0 = performance.now();
@@ -3898,6 +3898,14 @@ const APP_VERSION = { update: "8.6", build: "8.6.36", channel: "Dev Testing", da
   // Every change made in this round of work, newest first. "where" names the functions /
   // selectors to open; "test" is the quickest way to confirm it; "limits" are known gaps.
   const CHANGELOG = [
+    { id:"8.7",
+      area:"Premium",
+      title:"Stripe checkout and Premium that follows your account",
+      bug:"Lemon Squeezy is closing on 31 March 2027, and its Premium relied on an emailed license key that only unlocked one profile on one device. The paywall had nothing to pay with once it closes.",
+      fix:"Choosing a plan while signed in now asks a new checkout-start server function for a Stripe Managed Payments checkout and takes you to Stripe's page to pay; card details are typed there, never here. A second function, billing-webhook, checks Stripe's signature and records the subscription in the entitlements table (paid, renewed, cancelled or fully refunded). The app reads its own row, so Premium turns on for the whole account and every profile under it, on any device you sign in to, with no key. It keeps the last answer on the device for offline starts, never ends Premium because a check failed to load, and gives a late renewal two days of slack. Signed out, choosing a plan asks you to sign in first. The Settings > Premium text, the plan buttons and the billing FAQs now say Stripe. The old Lemon Squeezy checkout and key activation stay in the code, switched off by PAY_PROVIDER, until that provider closes.",
+      where:"supabase/functions/checkout-start/ and supabase/functions/billing-webhook/ (new: index.ts, handler.ts, and logic.ts for the webhook). index.html: PAY_PROVIDER, ENT, entSet(), entRestore(), entLoad(), entAfterCheckout(), isPremium(), premiumSource(), stripeCheckout(), premiumCtaTap(), subscriptionPanel(), WLCheckout.open() status wording, the two billing FAQs, LS_USER_BASES, boot(), APP_VERSION, WLH.changelog. tests/checkout-start.test.mjs, tests/billing-webhook.test.mjs, tests/browser/stripepay.mjs (new), tests/browser/slidepay.mjs, tests/browser/run-all.mjs. docs/DATABASE.md, docs/SECURITY.md, CHANGELOG.md, README.md, docs/BUILD_PLAN.md.",
+      test:"Run node --test tests/checkout-start.test.mjs tests/billing-webhook.test.mjs and node tests/browser/stripepay.mjs. The functions are NOT deployed yet, so on the preview choosing a plan while signed in shows Couldn't open the checkout here and nothing is charged. After the owner sets the Stripe test secrets and says go, deploy both functions, add the billing-webhook address in Stripe, and pay with Stripe's test card 4242 4242 4242 4242: Premium turns on for the account within seconds of returning.",
+      limits:"Not deployed and no Stripe secret is set, so nothing here has met real Stripe yet: the API version (2026-04-22.dahlia, overridable with STRIPE_API_VERSION) and the managed_payments parameter follow Stripe's changelog as found, and need confirming in test mode. There is no cancel or change-card page yet (Settings > Premium points to an email), no household plan, and the Refunds, Terms and Privacy pages still name Lemon Squeezy and need the owner's and a lawyer's rewrite before real payments. A full refund ends Premium by matching the Stripe customer; a partial refund changes nothing." },
     { id:"8.6.36",
       area:"Phone layout",
       title:"Fix the switches, the sticky Daily nutrition bar, the Date field and the FAQ rows on iPhone",
@@ -5092,8 +5100,8 @@ const WL_FAQS = [
   [1,"Is WL Coach medical advice?","<b>No.</b> WL Coach and every calorie, protein and health estimate in the app are for personal tracking only. They are not medical or nutrition advice. Talk to a doctor or dietitian about health decisions.",1],
   [2,"What happens to my logs if I cancel?","Nothing is deleted. Premium features lock; your logs, history and export stay yours.",0],
   [2,"Can I cancel anytime?","Yes. Use Settings &gt; Premium &gt; Manage subscription. You keep Premium until the end of the period you paid for.",0],
-  [2,"How does billing work?","Plans are billed through Lemon Squeezy and renew automatically until you cancel. The price on the plan you pick is the price you pay.",0],
-  [2,"How do I activate Premium after paying, or on another device?","Lemon Squeezy emails you a license key after checkout. Paste it into <a href=\"#/settings/premium\">Settings &gt; Premium</a> under Have a license key, and press <b>Activate</b>. Do the same on any other device you use.",1],
+  [2,"How does billing work?","Plans are billed through Stripe and renew automatically until you cancel. The price on the plan you pick is the price you pay.",0],
+  [2,"How do I activate Premium after paying, or on another device?","Premium belongs to your account, so there is no key to paste. Sign in to the same account on any device and Premium is on there too. If you have just paid and it is not on yet, give it a few minutes and reopen the app.",1],
   [2,"What is included in Free, and which Premium features are available now?","Your core tracker, your data, offline use, dark mode, English and Spanish, passcode lock, multiple profiles and data export stay free. See the full list on the <a href=\"#/premium\">Premium page</a> (Compare plans). Features marked <b>In Testing</b> work now; <b>In Progress</b> ones are still being built.",0],
   [2,"How do I request a refund?","Every charge has 14 days. Write to us within 14 days of the charge, with your order number if you have it, and we refund it in full. Read the full policy on the <a href=\"#/refunds\">Refunds page</a>.",0],
   [3,"How do I report a bug?","Open this page, press <b>Copy log for a bug report</b> under Diagnostics, and paste it into your message. The log holds no meals, health values or names.",0],
@@ -7710,6 +7718,9 @@ const PREMIUM_PLANS = [
 // Lemon Squeezy hosted checkout links (public). `amount` and `cur` on PREMIUM_PLANS must match the price set on each
 // Lemon Squeezy variant (CJ, 2026-10-22: $7.99 monthly, $59.99 yearly); the screens show them and work out the yearly saving.
 // An empty link keeps that plan on "Not available yet".
+// 8.7: Premium is sold through Stripe Managed Payments and follows the signed-in account. The Lemon Squeezy links and frame stay
+// only until that provider closes (31 March 2027) and are removed in a later build; "lemonsqueezy" re-enables them for tests.
+let PAY_PROVIDER = "stripe";
 const CHECKOUT_URLS = {
   monthly:"https://wholelife.lemonsqueezy.com/checkout/buy/1529f71b-22cb-42d9-b615-1d2046e2ecfc",
   yearly:"https://wholelife.lemonsqueezy.com/checkout/buy/ec3b118f-7db1-4f0a-b4cd-e5e63c7183d1"
@@ -8499,7 +8510,7 @@ const S = { profiles:[], activeId:null, logs:{}, mode:"memory" };
 const LS_KEY = "wlh.v62", LS_OLD = "wlh.v61";
 let STORE_UID = null, LEAVING = false; // account whose store is loaded (null = guest); LEAVING blocks every write while that store is being removed
 const ukey = base => STORE_UID ? `${base}@${STORE_UID}` : base;
-const LS_USER_BASES = ["wlh.v62", "wlh.v61", "wlh.notif.", "wlh.rem.", "wlh.advice.", "wlh.frblocks", "wlh.lic"]; // every key that holds a person's data
+const LS_USER_BASES = ["wlh.v62", "wlh.v61", "wlh.notif.", "wlh.rem.", "wlh.advice.", "wlh.frblocks", "wlh.lic", "wlh.ent"]; // every key that holds a person's data
 // Remove one account's keys (uid), the guest keys (uid === null), or all of them (uid === undefined).
 function lsRemoveUserData(uid){
   try {
@@ -15296,6 +15307,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) holdS
   if (S.activeId && !P()) S.activeId = S.profiles[0]?.id || null;
   await sbBoot();                   // 8.1.11: restore the sign-in and the cached meals
   sbCheckGuest(); SB.booted = true; coachWithdrawRetry();
+  entRestore();                     // 8.7: a paying account is not shown the free app while the first check runs
   try { const f = sessionStorage.getItem("wlh.flash"); if (f) { sessionStorage.removeItem("wlh.flash"); setTimeout(() => toast(f), 300); } } catch {}
   UI.loading = false;
   readRoute();                      // now that the profile exists, the premium gate can judge
@@ -15307,6 +15319,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) holdS
   // no purchase happens, and isPremium() and the saved entitlement are untouched.
   try { if (new URLSearchParams(location.search).get("previewreceipt") === "1" && typeof showPurchaseReceipt === "function") setTimeout(() => showPurchaseReceipt({ orderNo:"SAMPLE", date:"SAMPLE PREVIEW", currency:"USD", items:[{ label:"Premium Monthly (sample)", amount:10 }], subtotal:10, taxes:[{ label:"Tax 20% (sample)", amount:2 }], total:12, paid:12 }, "monthly", true), 400); } catch {}
   setTimeout(() => { try { licRecheck(); } catch {} }, 4000);
+  entLoad().then(() => entAfterCheckout()); // Premium follows the signed-in account (Stripe)
   if (UI.premiumWanted) { UI.premiumWanted = false; if (typeof afterPremiumBlock === "function") afterPremiumBlock(); }
   // Probe optional capabilities quietly (no prompts until used)
   window.claude?.use?.("sample").then(s => { if (!s) { UI.sampleOk = false; render(); } });
@@ -20289,6 +20302,50 @@ function openQuickActions(card){
 // That is acceptable here because nothing behind it is anyone else's private data.
 // ---------------------------------------------------------------------------------------
 
+// ---------- Premium from the account ----------
+// A paid Stripe subscription is recorded by the billing-webhook function in public.entitlements; the app only reads its own rows
+// (owner-only RLS). One subscription covers the signed-in account and every profile saved under it. The answer is kept on this device
+// under the account so a paying person opened offline is not shown the free app; an unreadable answer never ends Premium, only a
+// clear "no active subscription" from the server does. A lapsed period gets two days of slack for a late renewal event.
+const ENT = { active:false, plan:null, end:null };
+const ENT_GRACE_MS = 2 * 864e5;
+function entSet(v){
+  const was = ENT.active;
+  ENT.active = !!v; ENT.plan = v?.plan || null; ENT.end = v?.end || null;
+  try { if (SB.user) { if (v) localStorage.setItem(ukey("wlh.ent"), JSON.stringify(v)); else localStorage.removeItem(ukey("wlh.ent")); } } catch {}
+  if (was !== ENT.active) render();
+}
+function entRestore(){
+  try {
+    const v = JSON.parse(localStorage.getItem(ukey("wlh.ent")) || "null");
+    if (v && (v.plan === "monthly" || v.plan === "yearly") && SB.user && (!v.end || Date.parse(v.end) + ENT_GRACE_MS > Date.now())) { ENT.active = true; ENT.plan = v.plan; ENT.end = v.end || null; }
+  } catch {}
+}
+async function entLoad(){
+  const c = sbClient(), uid = SB.user?.id;
+  if (!c || !uid) { if (ENT.active) entSet(null); return ENT.active; }
+  let rows = null;
+  try { const r = await c.from("entitlements").select("plan,status,current_period_end").eq("owner_id", uid).order("last_event_at", { ascending:false }).limit(5); rows = r.error ? null : r.data; } catch {}
+  if (!Array.isArray(rows) || SB.user?.id !== uid) return ENT.active; // not an answer: keep what we had
+  const live = rows.find(r => r.status === "active" && (!r.current_period_end || Date.parse(r.current_period_end) + ENT_GRACE_MS > Date.now()));
+  entSet(live ? { plan:live.plan, end:live.current_period_end || null } : null);
+  return ENT.active;
+}
+// Back from Stripe's page the payment can take a few seconds to reach the webhook, so look a few times before giving up.
+async function entAfterCheckout(){
+  let q = null; try { q = new URLSearchParams(location.search).get("checkout"); } catch {}
+  if (q !== "success" && q !== "cancel") return;
+  try { const u = new URL(location.href); u.searchParams.delete("checkout"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch {}
+  if (q === "cancel") { toast("Checkout cancelled. You were not charged."); return; }
+  if (!SB.user) return;
+  toast("Thanks. Checking your payment…");
+  for (let i = 0; i < 10; i++) {
+    if (await entLoad()) { toast("Premium is on for your account.", "success"); return; }
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  toast("Your payment is still being confirmed. Premium turns on by itself within a few minutes.");
+}
+
 // ---------- The single source of truth ----------
 function isPremium(p = P()){
   // Hidden dev-only override (bug doc, Premium screen task): ?premium=1 forces the unlocked
@@ -20301,12 +20358,13 @@ function isPremium(p = P()){
     if (q === "0") return false;
   } catch {}
   if (BETA_OPEN) return true;            // open beta: flip BETA_OPEN in data8.js to close it
+  if (ENT.active) return true;           // a paid subscription on the signed-in account covers every profile under it
   const e = p?.premium;
   if (!e?.active) return false;
   if (e.expires && e.expires < today()) return false;   // lapsed keys stop working on their own
   return true;
 }
-function premiumSource(p = P()){ return isPremium(p) ? (p?.premium?.source || "beta") : null; }
+function premiumSource(p = P()){ return isPremium(p) ? (ENT.active && !p?.premium?.active ? "account" : p?.premium?.source || "beta") : null; }
 function setPremium(source, expires = null){
   const p = P(); if (!p) return false;
   p.premium = { active:true, since: p.premium?.since || today(), source, expires };
@@ -20496,7 +20554,7 @@ function premiumHub(p){
       <div class="eyebrow">${icon("crown","up-crown",15)} Plans &amp; pricing</div>
       <h2>WholeLife Premium</h2>
       <p class="prem-sub">Every extra feature, unlocked across food, training, coaching and health.</p>
-      ${on ? `<p class="prem-banner">${icon("check","",15)} <span><b>Premium is active on this profile.</b> ${esc({beta:"You're in as a beta tester.",code:"Unlocked with a beta owner code.",purchase:"Thanks for subscribing."}[premiumSource(p)] || "Active on this profile.")}</span></p>` : ""}
+      ${on ? `<p class="prem-banner">${icon("check","",15)} <span><b>Premium is active on this profile.</b> ${esc({beta:"You're in as a beta tester.",code:"Unlocked with a beta owner code.",purchase:"Thanks for subscribing.",account:"Thanks for subscribing."}[premiumSource(p)] || "Active on this profile.")}</span></p>` : ""}
     </div>
     <div class="prem-toggle" role="group" aria-label="Billing period">
       <button type="button" data-act="prem-plan" data-v="monthly" aria-pressed="${plan === "monthly"}">Monthly</button>
@@ -20535,7 +20593,7 @@ function premiumHub(p){
         ${on ? `<button type="button" class="btn prem-card-btn" disabled>Premium active</button>` : `<button type="button" class="btn primary prem-card-btn" data-act="prem-cta">Subscribe — ${esc(planPrice(plan) || "Price TBA")}</button>`}
       </div>
     </div>
-    <p class="tiny muted prem-fineprint">Prices in USD, billed through Lemon Squeezy. Plans renew automatically until you cancel; cancel any time in Settings &gt; Premium. Cancelling never deletes anything you've logged.</p>
+    <p class="tiny muted prem-fineprint">Prices in USD, billed through ${PAY_PROVIDER === "stripe" ? "Stripe" : "Lemon Squeezy"}. Plans renew automatically until you cancel; cancel any time in Settings &gt; Premium. Cancelling never deletes anything you've logged.</p>
 
     <div class="prem-feat-list">
       <div class="prem-feat-head">What's included</div>
@@ -20565,7 +20623,7 @@ function premiumHub(p){
     <div class="prem-faqs">
       <details class="wl-faq"><summary>What happens to my logs if I cancel?</summary><p>Nothing is deleted. Premium features lock; your logs, history and export stay yours.</p></details>
       <details class="wl-faq"><summary>Can I cancel anytime?</summary><p>Yes — Settings &gt; Premium &gt; Manage subscription. You keep Premium until the end of the period you paid for.</p></details>
-      <details class="wl-faq"><summary>How does billing work?</summary><p>Plans are billed through Lemon Squeezy and renew automatically until you cancel. The price on the plan you pick is the price you pay.</p></details>
+      <details class="wl-faq"><summary>How does billing work?</summary><p>Plans are billed through Stripe and renew automatically until you cancel. The price on the plan you pick is the price you pay.</p></details>
     </div>
 
     <div class="prem-about">
@@ -20590,8 +20648,30 @@ function premiumHub(p){
 // here: it only turns on when a licence key from the order email passes validateLicenseKey(). Returns false while a plan
 // has no link.
 const coEmbedUrl = url => url + (url.includes("?") ? "&" : "?") + "embed=1";
+// Stripe: checkout-start (signed-in accounts only) returns Stripe's hosted checkout address and the page goes there; card details are
+// typed on Stripe's page. Premium turns on when the webhook has recorded the payment, never from this page.
+async function stripeCheckout(k){
+  const c = sbClient(); if (!c || !SB.user) return false;
+  try {
+    const { data } = await c.auth.getSession(), token = data?.session?.access_token;
+    if (!token) return false;
+    const r = await fetch(`${SB_URL}/functions/v1/checkout-start`, { method:"POST", headers:{ "content-type":"application/json", apikey:SB_KEY, authorization:`Bearer ${token}` }, body: JSON.stringify({ plan:k }) });
+    const d = await r.json().catch(() => ({}));
+    if (d.state === "already") { await entLoad(); toast("Premium is already on for this account."); WLCheckout.close(); return true; }
+    if (d.state !== "ok" || typeof d.url !== "string" || !d.url.startsWith("https://")) return false;
+    window.location.assign(d.url);
+    return true;
+  } catch { console.warn("checkout request failed"); return false; }
+}
 function premiumCtaTap(plan = UI.premPlan){
   const k = plan === "monthly" ? "monthly" : "yearly", url = CHECKOUT_URLS[k], pl = PREMIUM_PLANS.find(x => x.k === k);
+  if (PAY_PROVIDER === "stripe") {
+    if (ENT.active) { toast("Premium is already on for this account."); return false; }
+    if (!SB.user) { toast("Sign in to your account first, then choose a plan. Premium belongs to the account."); return false; }
+    const amount = typeof pl.amount === "number" ? pl.amount : undefined;
+    WLCheckout.open({ currency: pl.cur, total: amount, items:[{ label:"Whole Life Premium", detail: k === "yearly" ? "1 year" : "1 month", amount }], processPayment: () => stripeCheckout(k) });
+    return true;
+  }
   if (!url) { toast("Payments aren't live yet — coming soon."); return false; }
   const amount = typeof pl.amount === "number" ? pl.amount : undefined;
   WLCheckout.open({ url, embed: coEmbedUrl(url), currency: pl.cur, total: amount, items:[{ label:"Whole Life Premium", detail: k === "yearly" ? "1 year" : "1 month", amount }] });
@@ -20649,7 +20729,7 @@ const WLCheckout = {
       <div class="co-bigcard" aria-hidden="true"><div class="co-top"><span class="co-chip"></span><span class="co-brand">SECURE CHECKOUT</span></div><span class="co-meta">PAYING<b>${esc(rcptNum(total) !== null ? money(total) : "Premium")}</b></span></div>
       <div class="co-spinner" aria-hidden="true"></div>
       <p class="co-title">Opening secure checkout&hellip;</p>
-      <p class="co-status" role="status" aria-live="polite">Connecting to Lemon Squeezy…</p>
+      <p class="co-status" role="status" aria-live="polite">Connecting to ${embed ? "Lemon Squeezy" : "Stripe"}…</p>
       <div class="co-lines">${items.map(i => row(i.label || "Premium", i.detail, i.amount)).join("")}${savedCard ? row([savedCard.brand, savedCard.last4 ? "•••• " + savedCard.last4 : ""].filter(Boolean).join(" "), savedCard.expiry, undefined, "co-card-row") : ""}${rcptNum(total) !== null ? row("Total", "", total, "co-total") : ""}</div>
       ${embed ? `<iframe class="co-frame" title="Lemon Squeezy secure checkout" src="${esc(embed)}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" allow="payment" referrerpolicy="strict-origin-when-cross-origin"></iframe>` : ""}
       <div class="co-actions">${url ? `<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-act="co-go">${embed ? "Open in a new tab instead" : "Continue to checkout"}</a>` : ""}<button class="btn sm" type="button" data-act="co-close">Close</button></div>
@@ -20671,7 +20751,7 @@ const WLCheckout = {
     if (this.el !== el) return ok;
     el.dataset.state = !ok ? "fail" : fr ? "embed" : "sent";
     el.querySelector(".co-title").textContent = !ok ? "Couldn't open the checkout here" : fr ? "Secure checkout" : "Checkout sent to a new tab";
-    if (!el.dataset.paid) status.textContent = !ok ? "Open it in a new tab instead." : fr ? "Pay on Lemon Squeezy's page below. Nothing is charged until you confirm there. If it stays blank, open it in a new tab." : "We can't see whether your browser allowed the new tab. If it isn't there, choose Continue to checkout.";
+    if (!el.dataset.paid) status.textContent = !ok ? (url ? "Open it in a new tab instead." : "Try again in a moment. You were not charged.") : fr ? "Pay on Lemon Squeezy's page below. Nothing is charged until you confirm there. If it stays blank, open it in a new tab." : "We can't see whether your browser allowed the new tab. If it isn't there, choose Continue to checkout.";
     return ok;
   }
 };
@@ -20727,7 +20807,7 @@ document.addEventListener("keydown", e => {
 function subscriptionPanel(p){
   const on = isPremium(p);
   const src = premiumSource(p);
-  const srcLabel = { beta:"Beta tester", code:"Beta owner code", purchase:"Paid subscription" }[src] || "None";
+  const srcLabel = { beta:"Beta tester", code:"Beta owner code", purchase:"Paid subscription", account:"Paid subscription" }[src] || "None";
   const lic = UI.licState || null;
   return `
   <section class="card" id="subscription">
@@ -20737,10 +20817,11 @@ function subscriptionPanel(p){
       ${factRow("Status", on ? "Active" : "Not active")}
       ${factRow("Source", esc(srcLabel))}
       ${factRow("Active since", on && p.premium?.since ? fmtDay(p.premium.since) : "—")}
-      ${factRow("Renews or expires", p.premium?.expires ? fmtDay(p.premium.expires) : on ? "No end date" : "—")}
+      ${factRow("Renews or expires", ENT.active && ENT.end ? fmtDay(ENT.end.slice(0, 10)) : p.premium?.expires ? fmtDay(p.premium.expires) : on ? "No end date" : "—")}
     </dl>
     <p class="small muted" style="margin-top:10px">${BETA_OPEN
-      ? "Open beta: every feature is unlocked for everyone who opens the app, so testers never meet a paywall. Choosing a plan below opens Lemon Squeezy's secure checkout inside the app; you are charged only there, after you confirm."
+      ? `Open beta: every feature is unlocked for everyone who opens the app, so testers never meet a paywall. Choosing a plan below opens ${PAY_PROVIDER === "stripe" ? "Stripe's" : "Lemon Squeezy's"} secure checkout; you are charged only there, after you confirm.`
+      : PAY_PROVIDER === "stripe" ? "Premium belongs to your account and covers every profile saved under it. Sign in, choose a plan and pay on Stripe's secure page. You are charged only there, after you confirm, and Premium turns on by itself once the payment is confirmed."
       : "Choosing a plan opens Lemon Squeezy's secure checkout inside the app. You are charged only there, after you confirm, and the app unlocks Premium when you paste the key from your email."}</p>
 
     <div class="setgroup"><div class="setlabel">Plans</div>
@@ -20750,12 +20831,12 @@ function subscriptionPanel(p){
           <b>${esc(pl.name)}</b>
           <span class="planprice">${esc(planPrice(pl.k) || pl.price)}</span>
           <span class="tiny muted">${esc(pl.note)}${pl.k === "yearly" ? esc(planSavePct() ? ` Save ${planSavePct()}% against paying monthly.` : " Save more than paying monthly.") : ""}</span>
-          <button class="btn sm" data-act="plan-pick" data-v="${pl.k}"${CHECKOUT_URLS[pl.k] ? "" : " disabled"}>${CHECKOUT_URLS[pl.k] ? "Choose " + esc(pl.name) : "Not available yet"}</button>
+          <button class="btn sm" data-act="plan-pick" data-v="${pl.k}"${PAY_PROVIDER === "stripe" || CHECKOUT_URLS[pl.k] ? "" : " disabled"}>${PAY_PROVIDER === "stripe" || CHECKOUT_URLS[pl.k] ? "Choose " + esc(pl.name) : "Not available yet"}</button>
         </div>`).join("")}</div>
       <span class="tiny muted">A price shows only once it is set. Checkout opens in a new tab; paste the key from your email below.</span>
     </dl>
 
-    <div class="setgroup"><div class="setlabel">Have a license key?</div>
+    ${PAY_PROVIDER === "stripe" ? "" : `<div class="setgroup"><div class="setlabel">Have a license key?</div>
       <form class="row" data-form="license" style="gap:8px;flex-wrap:wrap">
         <label class="f grow" style="flex:1;min-width:200px"><span class="tiny muted">License key</span>
           <input type="text" id="lic-key" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Paste your key"></label>
@@ -20763,11 +20844,11 @@ function subscriptionPanel(p){
       </form>
       ${lic ? `<div class="note${lic.ok ? " good" : ""}">${esc(lic.msg)}</div>` : ""}
       <span class="tiny muted">Lemon Squeezy emails your key after checkout. Paste it here to turn Premium on.</span>
-    </div>
+    </div>`}
 
     <div class="setgroup"><div class="setlabel">Manage subscription</div>
-      <span class="tiny muted">To cancel, change your card or find a receipt, open My Orders at Lemon Squeezy and sign in with the email you bought with. Cancelling stops the next renewal; Premium stays on until the period you paid for ends.</span>
-      <a class="btn sm" href="https://app.lemonsqueezy.com/my-orders" target="_blank" rel="noopener noreferrer" style="margin-top:8px">Manage subscription</a>
+      ${PAY_PROVIDER === "stripe" ? `<span class="tiny muted">To cancel, change your card or ask for a receipt, write to <b>${esc(CONTACT_EMAIL)}</b> from the email you signed up with. Cancelling stops the next renewal; Premium stays on until the period you paid for ends.</span>` : `<span class="tiny muted">To cancel, change your card or find a receipt, open My Orders at Lemon Squeezy and sign in with the email you bought with. Cancelling stops the next renewal; Premium stays on until the period you paid for ends.</span>
+      <a class="btn sm" href="https://app.lemonsqueezy.com/my-orders" target="_blank" rel="noopener noreferrer" style="margin-top:8px">Manage subscription</a>`}
     </dl>
 
     <div class="setgroup"><div class="setlabel">Debugging</div>
