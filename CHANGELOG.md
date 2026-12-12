@@ -2,9 +2,17 @@
 
 Whole Life Hub, newest first. Generated from the in-app change log (`WLH.changelog` in `index.html`), which stays the source of truth: add each new entry there first.
 
-**Current:** Update 8.7 (Dev Testing), build 8.7.1, 2026-12-07. Versioning rules: [docs/VERSIONING.md](docs/VERSIONING.md).
+**Current:** Update 8.7 (Dev Testing), build 8.7.2, 2026-12-12. Versioning rules: [docs/VERSIONING.md](docs/VERSIONING.md).
 
 Entries B3–B14 shipped on 2026-10-04 before weekly versioning and belong to Update 8.0.
+
+## 8.7.2 · Sys Architecture: Keep the free Supabase project from pausing
+
+- **Problem:** Free Supabase projects pause after 7 days with no activity, which would take sign-in and sync offline until someone restored the project by hand.
+- **Change:** A scheduled GitHub Actions job now makes one small read against the database every 3 days, and can also be run by hand. It uses the public project URL and publishable key already in the app, so there is no new secret. It fails visibly if Supabase does not answer 200.
+- **Where:** .github/workflows/keep-supabase-awake.yml, APP_VERSION, WLH.changelog. CHANGELOG.md, README.md, docs/BUILD_PLAN.md. No change to index.html behaviour and no file under supabase/ changed.
+- **How to test:** In GitHub, open Actions, pick Keep Supabase awake, press Run workflow. The Ping the database step should print Supabase answered HTTP 200.
+- **Known limits:** GitHub turns off scheduled workflows after 60 days with no repository activity; pressing Run workflow once turns it back on. A paused project must be restored in the Supabase dashboard; this only prevents the pause. It reads the people table, so if that table is ever renamed the job needs the new name.
 
 ## 8.7.1 · Legal: Name Stripe and Link on the Privacy, Terms and Refunds pages
 

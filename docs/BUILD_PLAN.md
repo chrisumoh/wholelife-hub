@@ -24,6 +24,7 @@ Rows for 8.2.x and earlier keep the status they had when they were written; ever
 | Build | Contents | Status |
 |---|---|---|
 | 8.7 | Stripe checkout (checkout-start, billing-webhook) and Premium from the account | IN PROGRESS: PR #108; functions not deployed |
+| 8.7.2 | Scheduled job pings Supabase every 3 days so the free project never pauses | IN PROGRESS: this PR |
 | 8.7.1 | Privacy, Terms and Refunds name Stripe and Link (merchant of record) | IN PROGRESS: this PR, on top of PR #108 |
 | 8.6.36 | Phone layout fixes: switches, sticky bar, Date field, FAQ rows | IN PROGRESS: this PR |
 | 8.6.35 | Entitlements table for account-based Premium | IN PROGRESS: PR #105 |

@@ -3884,7 +3884,7 @@ a:focus-visible,button:focus-visible,[role="button"]:focus-visible,[role="switch
 // the plain update number (8.1); every later build that same week adds a patch number in the logs
 // (8.1.1, 8.1.2 ...). The app itself always shows the update (8.1) and its channel.
 // Builds B3-B14 (all on 2026-10-04) predate this scheme and belong to Update 8.0.
-const APP_VERSION = { update: "8.7", build: "8.7.1", channel: "Dev Testing", date: "2026-12-07", week: "Sun 29 Nov – Sat 5 Dec 2026" };
+const APP_VERSION = { update: "8.7", build: "8.7.2", channel: "Dev Testing", date: "2026-12-12", week: "Sun 29 Nov – Sat 5 Dec 2026" };
 (function(){
   const BUILD = `${APP_VERSION.build} (${APP_VERSION.channel}) · ${APP_VERSION.date}`;
   const MAX = 400, buf = [], t0 = performance.now();
@@ -3898,6 +3898,14 @@ const APP_VERSION = { update: "8.7", build: "8.7.1", channel: "Dev Testing", dat
   // Every change made in this round of work, newest first. "where" names the functions /
   // selectors to open; "test" is the quickest way to confirm it; "limits" are known gaps.
   const CHANGELOG = [
+    { id:"8.7.2",
+      area:"Sys Architecture",
+      title:"Keep the free Supabase project from pausing",
+      bug:"Free Supabase projects pause after 7 days with no activity, which would take sign-in and sync offline until someone restored the project by hand.",
+      fix:"A scheduled GitHub Actions job now makes one small read against the database every 3 days, and can also be run by hand. It uses the public project URL and publishable key already in the app, so there is no new secret. It fails visibly if Supabase does not answer 200.",
+      where:".github/workflows/keep-supabase-awake.yml, APP_VERSION, WLH.changelog. CHANGELOG.md, README.md, docs/BUILD_PLAN.md. No change to index.html behaviour and no file under supabase/ changed.",
+      test:"In GitHub, open Actions, pick Keep Supabase awake, press Run workflow. The Ping the database step should print Supabase answered HTTP 200.",
+      limits:"GitHub turns off scheduled workflows after 60 days with no repository activity; pressing Run workflow once turns it back on. A paused project must be restored in the Supabase dashboard; this only prevents the pause. It reads the people table, so if that table is ever renamed the job needs the new name." },
     { id:"8.7.1",
       area:"Legal",
       title:"Name Stripe and Link on the Privacy, Terms and Refunds pages",
