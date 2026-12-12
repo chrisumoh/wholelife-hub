@@ -131,6 +131,7 @@ ok("closing and reopening before the answer also cancels it", await ev(`!(window
 console.log("--- layout");
 for (const [w, h] of [[375, 667], [375, 560], [820, 900], [1440, 900]]) {
   await view(w, h); await ev(OPEN); await sleep(500);
+  for (let i = 0; i < 24 && !(await ev(`(() => { const t = getComputedStyle(document.querySelector("#pop-auth .pop-card")).transform; return t === "none" || t === "matrix(1, 0, 0, 1, 0, 0)"; })()`)); i++) await sleep(100);
   const m = await ev(`(() => { const c = document.querySelector("#pop-auth .pop-card"), r = c.getBoundingClientRect(), l = document.querySelector("#pop-auth .lamp").getBoundingClientRect(); return { fitsX: c.scrollWidth <= c.clientWidth && r.left >= 0 && r.right <= innerWidth, docX: document.documentElement.scrollWidth <= innerWidth, lamp: l.width > 100 && l.height > 80 }; })()`);
   ok(`${w}x${h}: no sideways scroll, popup and lamp fit`, m.fitsX && m.docX && m.lamp, JSON.stringify(m));
   ok(`${w}x${h}: the cord is at least 44px wide and tall`, await ev(`(() => { const r = document.querySelector("#pop-auth .lamp-cord").getBoundingClientRect(); return r.width >= 44 && r.height >= 44; })()`));
