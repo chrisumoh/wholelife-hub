@@ -1,0 +1,33 @@
+name: Keep Supabase awake
+
+# Free Supabase projects pause after 7 days with no activity. This makes one small real read
+# against the database every 3 days so the project never reaches that point.
+# The URL and publishable key below are the same public values already shipped in index.html
+# (SB_URL, SB_KEY); row-level security still applies, so the call reads nothing private.
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    name: Ping the database
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      SB_URL: https://zemxqbinpehkrkyvzlue.supabase.co
+      SB_KEY: sb_publishable_sWli_uOByy_C9rg8CE_8vQ_VNglQf0l
+    steps:
+      - name: Read one row from the people table
+        run: |
+          status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" \
+            --retry 3 --retry-delay 10 --max-time 30 \
+            -H "apikey: $SB_KEY" \
+            "$SB_URL/rest/v1/people?select=id&limit=1")
+          echo "Supabase answered HTTP $status"
+          if [ "$status" != "200" ]; then
+            echo "::error::Supabase did not answer 200. If the project is paused, restore it in the Supabase dashboard."
+            exit 1
+          fi
