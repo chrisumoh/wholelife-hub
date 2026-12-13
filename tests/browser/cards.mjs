@@ -102,7 +102,8 @@ const AUDIT = `((want) => { const out = [], lum = c => { const [r, g, b] = c.mat
 const SCHEMES = { light: ["rgb(242, 242, 247)", "rgb(255, 255, 255)"], dark: ["rgb(0, 0, 0)", "rgb(28, 28, 30)"], oled: ["rgb(0, 0, 0)", "rgb(16, 16, 18)"] };
 const set = (mode, theme) => ev(`(async () => { const p = P(); p.look = { ...(p.look || {}), mode: ${JSON.stringify(mode)}, theme: ${JSON.stringify(theme)} }; saveProfile(); applyLook(p); render(); return true; })()`);
 const markDrawn = () => ev(`document.querySelectorAll(".spark, .chart-svg").forEach(e => e.classList.add("drawn")); true`);
-const goto = async h => { await ev(`location.hash = ${JSON.stringify(h)}; true`); await sleep(450); await markDrawn(); };
+const settleBg = async () => { let last = "", same = 0; for (let i = 0; i < 40 && same < 3; i++) { const bg = await ev(`getComputedStyle(document.body).backgroundColor`); same = bg === last ? same + 1 : 0; last = bg; if (same < 3) await sleep(100); } };
+const goto = async h => { await ev(`location.hash = ${JSON.stringify(h)}; true`); await sleep(450); await markDrawn(); await settleBg(); };
 const expectFor = (mode, theme) => { const eff = theme === "midnight" ? (mode === "oled" ? "oled" : "dark") : mode; return { ground: SCHEMES[eff][0], card: SCHEMES[eff][1] }; };
 
 console.log("--- 1. pattern, every width, scheme and theme");
