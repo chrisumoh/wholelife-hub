@@ -1,12 +1,12 @@
 name: Keep Supabase awake
 
-# Free Supabase projects pause after 7 days with no activity. This makes one small real read
-# against the database every 3 days so the project never reaches that point.
+# Best-effort reachability check, spread across the day. A successful read does not
+# guarantee Supabase will count enough activity to prevent inactivity pausing.
 # The URL and publishable key below are the same public values already shipped in index.html
 # (SB_URL, SB_KEY); row-level security still applies, so the call reads nothing private.
 on:
   schedule:
-    - cron: "17 6 */3 * *"
+    - cron: "17 6,14,22 * * *"
   workflow_dispatch:
 
 permissions: {}
